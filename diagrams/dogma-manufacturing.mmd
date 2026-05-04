@@ -1,0 +1,41 @@
+classDiagram
+    class Type {
+      +int _key
+      +int groupID
+      +LocaleString name
+      +int portionSize
+      +bool published
+    }
+    class TypeBonus {
+      +int _key
+      +int typeID
+      +int bonusTypeID
+      +float value
+    }
+    class TypeDogma {
+      +int _key
+      +int typeID
+      +int attributeID
+      +float value
+    }
+    class TypeMaterial {
+      +int _key
+      +int typeID
+      +int materialTypeID
+      +int quantity
+    }
+    class DogmaAttribute {
+      +int _key
+      +LocaleString name
+      +int unitID
+    }
+    class DogmaUnit {
+      +int _key
+      +LocaleString name
+      +LocaleString displayName
+    }
+    Type o-- TypeBonus
+    Type o-- TypeDogma
+    Type o-- TypeMaterial
+    TypeDogma --> DogmaAttribute
+    DogmaAttribute --> DogmaUnit

@@ -1,0 +1,72 @@
+classDiagram
+    class Category {
+      +int _key
+      +LocaleString name
+      +bool published
+    }
+    class Group {
+      +int _key
+      +int categoryID
+      +LocaleString name
+      +bool published
+    }
+    class Type {
+      +int _key
+      +int groupID
+      +LocaleString name
+      +int portionSize
+      +bool published
+    }
+    class TypeDogma {
+      +int _key
+      +int typeID
+      +int attributeID
+      +int value
+    }
+    class MapRegion {
+      +int _key
+      +LocaleString name
+    }
+    class MapConstellation {
+      +int _key
+      +int regionID
+      +LocaleString name
+    }
+    class MapSolarSystem {
+      +int _key
+      +int constellationID
+      +LocaleString name
+      +float securityStatus
+    }
+    class NPCCorporation {
+      +int _key
+      +LocaleString name
+      +int factionID
+    }
+    class NPCStation {
+      +int _key
+      +int corporationID
+      +LocaleString name
+    }
+    class Skin {
+      +int _key
+      +int itemID
+      +int licenseID
+      +int materialID
+    }
+    class SkinLicense {
+      +int _key
+      +LocaleString name
+    }
+    class SkinMaterial {
+      +int _key
+      +LocaleString name
+    }
+    Category <|-- Group
+    Group <|-- Type
+    Type o-- TypeDogma
+    MapRegion <|-- MapConstellation
+    MapConstellation <|-- MapSolarSystem
+    NPCCorporation <|-- NPCStation
+    Skin o-- SkinLicense
+    Skin o-- SkinMaterial
