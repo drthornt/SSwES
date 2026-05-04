@@ -1,4 +1,5 @@
 import json
+import pathlib
 import queue
 import unittest
 
@@ -37,6 +38,95 @@ class MCPServerTests(unittest.TestCase):
         self.assertEqual(response["jsonrpc"], "2.0")
         self.assertEqual(response["id"], 3)
         self.assertEqual(response["result"], {"echo": {"value": 42}, "from": "stdio"})
+
+    def test_get_ship_by_id_returns_ship_record(self):
+        import pathlib
+
+        data_dir = pathlib.Path(__file__).resolve().parent / "eve-online-static-data-jsonl"
+        group_ids = set()
+        with (data_dir / "groups.jsonl").open("r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                value = json.loads(line)
+                if value.get("categoryID") == 6:
+                    group_ids.add(value["_key"])
+
+        ship_id = None
+        with (data_dir / "types.jsonl").open("r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                value = json.loads(line)
+                if value.get("groupID") in group_ids:
+                    ship_id = value["_key"]
+                    break
+
+        self.assertIsNotNone(ship_id, "No ship type found in the sample data")
+        request = {"jsonrpc": "2.0", "id": 5, "method": "getShipByID", "params": {"id": ship_id}}
+        response = self.server.handle_message(request)
+
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 5)
+        self.assertIn("type", response["result"])
+        self.assertEqual(response["result"]["type"]["_key"], ship_id)
+        self.assertEqual(response["result"]["group"]["categoryID"], 6)
+
+    def test_get_ship_by_id_rejects_non_ship_type(self):
+        request = {"jsonrpc": "2.0", "id": 6, "method": "getShipByID", "params": {"id": 0}}
+        response = self.server.handle_message(request)
+
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 6)
+        self.assertEqual(response["error"]["code"], -32602)
+        self.assertIn("not a ship", response["error"]["message"])
+
+    def test_get_ship_by_name_returns_matching_ship(self):
+        request = {"jsonrpc": "2.0", "id": 7, "method": "getShipByName", "params": {"name": "Bantam"}}
+        response = self.server.handle_message(request)
+
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 7)
+        self.assertEqual(response["result"]["query"], "Bantam")
+        self.assertGreater(response["result"]["count"], 0)
+        self.assertTrue(any(ship["type"]["name"]["en"] == "Bantam" for ship in response["result"]["ships"]))
+
+    def test_get_ships_by_hull_returns_frigates(self):
+        request = {"jsonrpc": "2.0", "id": 8, "method": "getShipsByHull", "params": {"hull": "frigate"}}
+        response = self.server.handle_message(request)
+
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 8)
+        self.assertEqual(response["result"]["hull"], "frigate")
+        self.assertGreater(response["result"]["count"], 0)
+        self.assertTrue(all(ship["group"]["categoryID"] == 6 for ship in response["result"]["ships"]))
+
+    def test_get_ships_by_hull_includes_t2_when_flag_enabled(self):
+        request = {"jsonrpc": "2.0", "id": 9, "method": "getShipsByHull", "params": {"hull": "frigate", "includeT2": True}}
+        response = self.server.handle_message(request)
+
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 9)
+        self.assertGreater(response["result"]["count"], 0)
+        self.assertTrue(any(ship["type"].get("metaGroupID") == 2 for ship in response["result"]["ships"]))
+
+    def test_get_ships_by_hull_includes_faction_when_flag_enabled(self):
+        request = {"jsonrpc": "2.0", "id": 10, "method": "getShipsByHull", "params": {"hull": "frigate", "includeFaction": True}}
+        response = self.server.handle_message(request)
+
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 10)
+        self.assertGreater(response["result"]["count"], 0)
+        self.assertTrue(any(ship["type"].get("metaGroupID") == 4 for ship in response["result"]["ships"]))
+
+    def test_get_ships_by_hull_includes_special_when_flag_enabled(self):
+        request = {"jsonrpc": "2.0", "id": 11, "method": "getShipsByHull", "params": {"hull": "yacht", "includeSpecial": True}}
+        response = self.server.handle_message(request)
+
+        self.assertEqual(response["jsonrpc"], "2.0")
+        self.assertEqual(response["id"], 11)
+        self.assertGreater(response["result"]["count"], 0)
+        self.assertTrue(any("special" in ship["group"]["name"]["en"].lower() for ship in response["result"]["ships"]))
 
     def test_unknown_method_returns_error(self):
         request = {"jsonrpc": "2.0", "id": 4, "method": "unknown"}

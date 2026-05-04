@@ -39,6 +39,18 @@ Example response:
 {"jsonrpc":"2.0","id":1,"result":"pong"}
 ```
 
+Example ship lookup request:
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"getShipByID","params":{"id":29986}}
+```
+
+Example ship lookup response:
+
+```json
+{"jsonrpc":"2.0","id":2,"result":{"type":{"_key":29986,"groupID":...},"group":{"categoryID":6,...},"category":{"_key":6,...}}}
+```
+
 ## Tests
 
 Run the unit tests with:
